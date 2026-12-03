@@ -19,3 +19,13 @@ export const memebers = [
   "mersin",
   "izmir",
 ];
+
+export const sessions = [
+  {
+    id: 1,
+    time: "17.00",
+    lesson: "Reformer",
+    room: "salon 1 ",
+    trainer: "ece",
+  },
+];
