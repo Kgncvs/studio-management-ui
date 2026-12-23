@@ -1,0 +1,68 @@
+/* Panelin renklerini, yazılarını ve temel öğelerini tanımlar. Boşluklar 4 ve 8 pikselin katlarıdır.
+   light-dark(açık, koyu): tarayıcı, color-scheme değerine göre iki renkten birini kullanır. */
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#eef1f7, #0f1626);
+  --paper: light-dark(#ffffff, #182136);
+  --ink: light-dark(#121a2c, #eef2fa);
+  --muted: light-dark(#4c5770, #a9b5cc);
+  --line: light-dark(#dde3ee, #2b3650);
+  --edge: light-dark(#c5cfdf, #40506f);
+  --control: light-dark(#76849d, #7486a8); /* Giriş alanı kenarlığı; zeminle 3:1 karşıtlık sağlar. */
+  --hover: light-dark(#f3f6fb, #212c45);
+  --track: light-dark(#e2e8f3, #2c3854);
+  --night: #111b33; /* Menü ve afişin ortası; iki temada da koyudur. */
+  --red: #c4161c; /* Kırmızı köşe: logo, seçili menü ve afiş. */
+  --blue: #1b4fb8; /* Mavi köşe: ana düğme, çubuklar ve afiş. */
+  --blue-strong: #143d91;
+  --accent: light-dark(#1b4fb8, #9dbbff); /* Mavinin yazı ve odak tonu. */
+  --accent-strong: light-dark(#143d91, #c3d5ff);
+  --accent-soft: light-dark(#e8effc, #22335c);
+  --bar: light-dark(#1b4fb8, #6d97f5);
+  --success: light-dark(#166534, #86dfa6);
+  --success-soft: light-dark(#ecfaf1, #15352a);
+  --success-line: light-dark(#bbe5c8, #2a5c45);
+  --warning: light-dark(#8a3d0c, #f6c778);
+  --warning-soft: light-dark(#fff7e6, #3a2d18);
+  --warning-line: light-dark(#f3d9a0, #6a5126);
+  --danger: light-dark(#b42318, #ffa79e);
+  --danger-soft: light-dark(#fef3f2, #3c1f26);
+  --danger-line: light-dark(#f5c6c1, #703540);
+  --danger-fill: #b42318;
+  --danger-fill-strong: #8f1c13;
+  --veil: #0a112299;
+  --radius-small: 8px;
+  --radius: 10px;
+  --radius-card: 18px;
+  --shadow: light-dark(0 1px 2px #1b2a4a0f, 0 0 0 transparent), light-dark(0 12px 32px -20px #1b2a4a52, 0 0 0 transparent);
+  --ease: 160ms ease-out;
+  --poster: "Sofia Sans Extra Condensed Variable", "Arial Narrow", sans-serif;
+  color: var(--ink);
+  background: var(--ground);
+  font-family: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+/* Menüdeki düğme bu niteliği yazar; seçim yoksa cihazın teması geçerlidir. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-size: .9375rem; }
+h1, h2, h3, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+a { color: inherit; text-decoration: none; }
+button, input, select { font: inherit; color: inherit; }
+button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+button:disabled, fieldset:disabled button { cursor: not-allowed; opacity: .55; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Bu öğeler odağı yalnızca koddan alır; tıklanabilir olmadıkları için çerçeve gerekmez. */
+main:focus, h1:focus { outline: none; }
+h1 { font-family: var(--poster); font-size: 3.5rem; font-weight: 850; line-height: .95; letter-spacing: -.005em; text-wrap: balance; }
+h2 { font-family: var(--poster); font-size: 1.75rem; font-weight: 750; line-height: 1.1; }
+h3 { font-size: .9375rem; font-weight: 600; }
+h1, h2, p { overflow-wrap: anywhere; }
+small { font-size: .8125rem; }
+.muted { color: var(--muted); max-width: 65ch; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
