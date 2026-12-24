@@ -1,8 +1,12 @@
 // Üye listesini, aramayı ve üye ekleme veya düzenleme ekranını yönetir.
-import { useCallback, useState } from 'react';
-import { createMember, getMemberById, getMembers, updateMember } from '../services/member.service.js';
+import { useCallback, useRef, useState } from 'react';
+import { money } from '../api.js';
+import { createMember, deleteMember, getMemberById, getMembers, updateMember } from '../services/member.service.js';
 import useResource from '../hooks/useResource.js';
-import { PageHeading, Resource } from '../components/Feedback.jsx';
+import { EmptyState, PageHeading, Resource, SuccessMessage } from '../components/Feedback.jsx';
+import Avatar from '../components/Avatar.jsx';
+import ConfirmDialog from '../components/ConfirmDialog.jsx';
+import Drawer from '../components/Drawer.jsx';
 import EditForm, { nameField } from '../components/EditForm.jsx';
 import Icon from '../components/Icon.jsx';
 
@@ -12,7 +16,7 @@ function MemberEditor({ id, onSaved, onCancel }) {
   const form = (data) => (
     <EditForm
       initial={{ name: data.name }}
-      fields={[nameField]}
+      fields={[nameField('Üye adı', 2)]}
       label={id ? 'Üyeyi güncelle' : 'Üyeyi ekle'}
       onCancel={onCancel}
       onSave={async (values) => {
@@ -23,10 +27,9 @@ function MemberEditor({ id, onSaved, onCancel }) {
     />
   );
   return (
-    <section className="panel form-panel">
-      <h2>{id ? 'Üye bilgilerini düzenle' : 'Yeni üye'}</h2>
+    <Drawer title={id ? 'Üye bilgilerini düzenle' : 'Yeni üye'} onClose={onCancel}>
       {id ? <Resource resource={member}>{form}</Resource> : form({ name: '' })}
-    </section>
+    </Drawer>
   );
 }
 export default function MembersPage({ startCreating = false }) {
@@ -34,7 +37,14 @@ export default function MembersPage({ startCreating = false }) {
   const members = useResource(getMembers);
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(startCreating ? {} : null);
+  const [deleting, setDeleting] = useState(null);
   const [notice, setNotice] = useState('');
+  const searchRef = useRef(null);
+  function closeEditor() {
+    setEditing(null);
+    // Sayfa yenilenince form yeniden açılmasın diye adresteki "new" silinir.
+    if (window.location.hash === '#members/new') window.history.replaceState(null, '', '#members');
+  }
   return (
     <>
       <PageHeading
@@ -56,18 +66,14 @@ export default function MembersPage({ startCreating = false }) {
           Yeni üye
         </button>
       </PageHeading>
-      {notice && (
-        <p className="success" role="status">
-          {notice}
-        </p>
-      )}
+      {notice && <SuccessMessage>{notice}</SuccessMessage>}
       {editing && (
         <MemberEditor
           key={editing.id || 'new'}
           id={editing.id}
-          onCancel={() => setEditing(null)}
+          onCancel={closeEditor}
           onSaved={(member) => {
-            setEditing(null);
+            closeEditor();
             setQuery('');
             setNotice(`${member.name} kaydedildi.`);
             // Kayıt başarılı olunca listeyi API'den yeniden alırız.
@@ -75,12 +81,30 @@ export default function MembersPage({ startCreating = false }) {
           }}
         />
       )}
+      {deleting && (
+        <ConfirmDialog
+          title="Üye silinsin mi?"
+          confirmLabel="Üyeyi sil"
+          onClose={() => setDeleting(null)}
+          onConfirm={async () => {
+            await deleteMember(deleting.id);
+            setDeleting(null);
+            setNotice(`${deleting.name} (#${deleting.id}) silindi.`);
+            members.reload();
+          }}
+        >
+          <strong>{deleting.name} (#{deleting.id})</strong> kalıcı olarak silinir. Ders kayıtları, oturum kayıtları ve
+          bekleyen aidatları da silinir. Aynı adlı başka üyeler etkilenmez. Ödenmiş aidatı
+          olan üye silinemez.
+        </ConfirmDialog>
+      )}
       <section className="panel">
         <div className="panel-heading">
-          <h2>Üye listesi</h2>
+          <h2>{members.data ? `${members.data.length} üye` : 'Üye listesi'}</h2>
           <label className="field search-field">
             <span>Üye ara</span>
             <input
+              ref={searchRef}
               type="search"
               placeholder="Ad veya üye no…"
               value={query}
@@ -90,7 +114,9 @@ export default function MembersPage({ startCreating = false }) {
         </div>
         <Resource
           resource={members}
-          empty="Henüz üye bulunmuyor. Yeni üye butonuyla ilk kaydı oluşturabilirsiniz."
+          emptyIcon="members"
+          emptyTitle="Henüz üye yok"
+          empty="Yeni üye düğmesiyle ilk kaydı oluşturun."
         >
           {(data) => {
             const term = query.trim().replace(/^#/, '').toLocaleLowerCase('tr-TR');
@@ -98,40 +124,49 @@ export default function MembersPage({ startCreating = false }) {
               (member) =>
                 member.name.toLocaleLowerCase('tr-TR').includes(term) || String(member.id) === term,
             );
-            return filtered.length ? (
-              <div className="table-scroll" role="region" aria-label="Üye listesi" tabIndex="0">
-                <table>
+            return <>
+              <p className="sr-only" role="status">{term && `${filtered.length} üye bulundu`}</p>
+              {filtered.length ? (
+              <div>
+                <table className="member-table">
+                  <caption className="sr-only">Üye listesi</caption>
                   <thead>
                     <tr>
-                      <th>Üye</th>
-                      <th>Üye no</th>
-                      <th>İşlemler</th>
+                      <th scope="col">Üye</th>
+                      <th scope="col">Üye no</th>
+                      <th scope="col">Aylık aidat</th>
+                      <th scope="col">İşlemler</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filtered.map((member) => (
                       <tr key={member.id}>
-                        <td className="lesson-name">{member.name}</td>
-                        <td>#{member.id}</td>
+                        <td className="cell-name"><a className="person" href={`#member/${member.id}`}><Avatar name={member.name} />{member.name}</a></td>
+                        <td className="cell-no">#{member.id}</td>
+                        <td className="cell-fee">{money(member.monthlyFee)}</td>
                         <td>
                           <div className="row-actions">
+                            <a className="text-button" href={`#member/${member.id}`} aria-label={`${member.name} (#${member.id}): Profil`}>Profil</a>
                             <button
                               className="text-button"
                               onClick={() => {
                                 setEditing(member);
                                 setNotice('');
-                                window.scrollTo({ top: 0, behavior: 'smooth' });
                               }}
                               aria-label={`${member.name} bilgilerini düzenle`}
                             >
                               Düzenle
                             </button>
-                            <a className="text-button" href={`#registrations/${member.id}`}>
-                              Ders kayıtları
-                            </a>
-                            <a className="text-button" href={`#dues/${member.id}`}>
-                              Aidatlar
-                            </a>
+                            <button
+                              className="text-button is-danger"
+                              onClick={() => {
+                                setDeleting(member);
+                                setNotice('');
+                              }}
+                              aria-label={`${member.name} (#${member.id}): Sil`}
+                            >
+                              Sil
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -140,10 +175,13 @@ export default function MembersPage({ startCreating = false }) {
                 </table>
               </div>
             ) : (
-              <div className="feedback empty" role="status">
-                Aramanızla eşleşen üye bulunamadı.
-              </div>
-            );
+              <EmptyState title="Eşleşen üye yok" text="Adın bir bölümünü veya tam üye numarasını yazın.">
+                <button type="button" className="button secondary" onClick={() => { setQuery(''); searchRef.current?.focus(); }}>
+                  Aramayı temizle
+                </button>
+              </EmptyState>
+            )}
+            </>;
           }}
         </Resource>
       </section>
