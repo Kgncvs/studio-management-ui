@@ -14,7 +14,8 @@ export default function useResource(load) {
   useEffect(() => {
     if (!load) return;
     const controller = new AbortController();
-    setState({ load, revision, loading: true, data: null, error: null });
+    // Aynı liste yenilenirken eski veri ekranda kalır; başka veri istenirse ekran temizlenir.
+    setState((old) => ({ load, revision, loading: true, data: old.load === load ? old.data : null, error: null }));
     // Let React's development cleanup cancel the effect before a request starts.
     queueMicrotask(async () => {
       if (controller.signal.aborted) return;
@@ -33,8 +34,10 @@ export default function useResource(load) {
   }, [load, revision]);
 
   const current =
-    load && state.load === load && state.revision === revision
-      ? { loading: state.loading, data: state.data, error: state.error }
+    load && state.load === load
+      ? state.revision === revision
+        ? { loading: state.loading, data: state.data, error: state.error }
+        : { loading: true, data: state.data, error: null }
       : { loading: Boolean(load), data: null, error: null };
   return { ...current, reload: () => setRevision((v) => v + 1) };
 }
