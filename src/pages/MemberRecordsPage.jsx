@@ -12,8 +12,10 @@ import {
   updateMemberMonthlyFee,
 } from '../services/member.service.js';
 import useResource from '../hooks/useResource.js';
-import { PageHeading, Resource } from '../components/Feedback.jsx';
+import { EmptyState, PageHeading, RefreshButton, Resource, SuccessMessage } from '../components/Feedback.jsx';
 import EditForm, { amountField } from '../components/EditForm.jsx';
+import LessonDot from '../components/LessonDot.jsx';
+import DueBadge from '../components/DueBadge.jsx';
 import Icon from '../components/Icon.jsx';
 
 function Lessons({ memberId }) {
@@ -27,21 +29,21 @@ function Lessons({ memberId }) {
       <p className="muted">
         Üyenin ders türü kayıtlarıdır; tek bir oturuma katılım listesi değildir.
       </p>
-      {notice && (
-        <p className="success" role="status">
-          {notice}
-        </p>
-      )}
+      {notice && <SuccessMessage>{notice}</SuccessMessage>}
       <Resource resource={options}>
         {(items) => (
           <Resource resource={lessons}>
             {(data) => (
               <>
-                <p className="selection-summary">
-                  {data.lessons.length
-                    ? data.lessons.map((lesson) => lesson.name).join(' · ')
-                    : 'Bu üyenin henüz ders kaydı yok.'}
-                </p>
+                {data.lessons.length ? (
+                  <ul className="selection-summary" aria-label="Kayıtlı dersler">
+                    {data.lessons.map((lesson) => (
+                      <li key={lesson.id} className="lesson-tag"><LessonDot lesson={lesson.name} />{lesson.name}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="selection-summary">Bu üyenin henüz ders kaydı yok.</p>
+                )}
                 <EditForm
                   initial={{ lessonTypeIds: data.lessons.map((lesson) => lesson.id) }}
                   fields={[
@@ -53,6 +55,7 @@ function Lessons({ memberId }) {
                       help: 'Tüm seçimleri kaldırıp kaydetmek, üyenin tüm ders kayıtlarını kaldırır.',
                     },
                   ]}
+                  onEdit={() => setNotice('')}
                   onSave={async (values) => {
                     await updateMemberLessons(memberId, values.lessonTypeIds);
                     setNotice('Ders kayıtları güncellendi.');
@@ -76,15 +79,13 @@ function PeriodDue({ memberId, period }) {
   const due = useResource(loadDue);
   const [notice, setNotice] = useState('');
   return (
+    <>
+    {notice && <SuccessMessage>{notice}</SuccessMessage>}
     <Resource resource={due}>
       {(data) => (
         <>
           <div className="due-state">
-            <span
-              className={`badge ${data.isRecorded ? (data.isPaid ? 'paid' : 'unpaid') : 'unrecorded'}`}
-            >
-              {!data.isRecorded ? 'Henüz kaydedilmedi' : data.isPaid ? 'Ödendi' : 'Ödenmedi'}
-            </span>
+            <DueBadge isPaid={data.isPaid} isRecorded={data.isRecorded} />
             <strong>{money(data.amount)}</strong>
           </div>
           <p className="muted">
@@ -92,11 +93,6 @@ function PeriodDue({ memberId, period }) {
               ? 'Bu dönemin tutarı ve ödeme durumu kayıtlı.'
               : 'Gösterilen tutar aylık aidat önerisidir. Henüz dönem veya ödeme kaydı oluşmadı.'}
           </p>
-          {notice && (
-            <p className="success" role="status">
-              {notice}
-            </p>
-          )}
           <EditForm
             initial={{ amount: data.amount, isPaid: data.isPaid }}
             fields={[
@@ -104,6 +100,7 @@ function PeriodDue({ memberId, period }) {
               { name: 'isPaid', label: 'Bu dönem ödendi', type: 'checkbox' },
             ]}
             label="Dönem kaydını kaydet"
+            onEdit={() => setNotice('')}
             onSave={async (values) => {
               await updateMemberDue(memberId, period, values);
               setNotice('Dönem tutarı ve ödeme durumu kaydedildi.');
@@ -113,6 +110,7 @@ function PeriodDue({ memberId, period }) {
         </>
       )}
     </Resource>
+    </>
   );
 }
 function Dues({ memberId }) {
@@ -132,11 +130,7 @@ function Dues({ memberId }) {
           Yeni dönemlere önerilecek tutar. Kaydetmek ödeme kaydı oluşturmaz; kayıtlı dönemleri
           değiştirmez.
         </p>
-        {notice && (
-          <p className="success" role="status">
-            {notice}
-          </p>
-        )}
+        {notice && <SuccessMessage>{notice}</SuccessMessage>}
         <Resource resource={monthly}>
           {(data) => (
             <>
@@ -146,6 +140,7 @@ function Dues({ memberId }) {
               <EditForm
                 initial={{ monthlyFee: data.monthlyFee }}
                 fields={[amountField('monthlyFee', 'Aylık aidat (₺)')]}
+                onEdit={() => setNotice('')}
                 onSave={async (values) => {
                   await updateMemberMonthlyFee(memberId, values.monthlyFee);
                   setNotice('Aylık aidat tanımı güncellendi.');
@@ -173,7 +168,7 @@ function Dues({ memberId }) {
         {/^\d{4}-(0[1-9]|1[0-2])$/.test(period) && Number(period.slice(0, 4)) > 0 ? (
           <PeriodDue key={`${period}:${dueRevision}`} memberId={memberId} period={period} />
         ) : (
-          <div className="feedback empty">Ödeme bilgisi için geçerli bir dönem seçin.</div>
+          <EmptyState icon="calendar" title="Dönem seçin" text="Ödeme bilgisi için geçerli bir ay ve yıl gerekir." />
         )}
       </section>
     </div>
@@ -186,23 +181,24 @@ export default function MemberRecordsPage({ kind, memberId }) {
   return (
     <>
       <PageHeading
-        title={isDues ? 'Aidatlar' : 'Ders Kayıtları'}
+        title={isDues ? 'Üyenin Aidatları' : 'Üyenin Dersleri'}
         description={
           isDues
-            ? 'Üye aidatlarını ve aylık ödeme durumlarını takip edin.'
-            : 'Üyelerin katıldığı ders türlerini yönetin.'
+            ? 'Üyenin aylık aidat tanımını ve dönem ödemesini yönetin.'
+            : 'Üyenin ilgilendiği ders türlerini yönetin. Oturum katılımı Ders Kayıtları sayfasındadır.'
         }
       >
-        <button
-          className="button secondary"
-          onClick={() => {
-            members.reload();
-            setRevision((v) => v + 1);
-          }}
-        >
-          <Icon name="refresh" size={17} />
-          Yenile
-        </button>
+        <a className="button secondary" href={isDues ? '#dues' : '#members'}>
+          <Icon name="back" size={17} />
+          {isDues ? 'Tüm aidatlar' : 'Üyeler'}
+        </a>
+        {memberId && (
+          <a className="button secondary" href={`#member/${memberId}`}>
+            <Icon name="trainers" size={17} />
+            Üye profili
+          </a>
+        )}
+        <RefreshButton onClick={() => { members.reload(); setRevision((v) => v + 1); }} />
       </PageHeading>
       <Resource resource={members} empty="İşlem yapmak için önce Üyeler ekranından üye ekleyin.">
         {(items) => {
@@ -211,7 +207,7 @@ export default function MemberRecordsPage({ kind, memberId }) {
             : items[0];
           return (
             <>
-              <section className="panel filter-panel">
+              <section className="filters" aria-label="Üye seçimi">
                 <label className="field member-picker">
                   <span>İşlem yapılacak üye</span>
                   <select
@@ -225,7 +221,7 @@ export default function MemberRecordsPage({ kind, memberId }) {
                     </option>
                     {items.map((member) => (
                       <option key={member.id} value={member.id}>
-                        {member.name} · #{member.id}
+                        {member.name} (#{member.id})
                       </option>
                     ))}
                   </select>
@@ -236,9 +232,7 @@ export default function MemberRecordsPage({ kind, memberId }) {
                   {isDues ? <Dues memberId={selected.id} /> : <Lessons memberId={selected.id} />}
                 </div>
               ) : (
-                <div className="feedback empty">
-                  İstenen üye bulunamadı. Listeden bir üye seçin.
-                </div>
+                <EmptyState icon="members" title="Üye bulunamadı" text="Listeden bir üye seçin." />
               )}
             </>
           );

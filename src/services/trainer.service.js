@@ -15,3 +15,19 @@ export function updateTrainerFee(trainerId, hourlyFee) {
     body: { hourlyFee: Number(hourlyFee) },
   });
 }
+
+export function createTrainer({ name, hourlyFee }) {
+  return request('/api/trainers/createTrainer', {
+    method: 'POST',
+    body: { name: name.trim(), hourlyFee: Number(hourlyFee) },
+  });
+}
+
+// Yalnızca adı değiştirir; ücretin kendi isteği vardır.
+export function updateTrainer(trainerId, { name }) {
+  return request(`/api/trainers/updateTrainer/${trainerId}`, { method: 'PUT', body: { name: name.trim() } });
+}
+
+export function deleteTrainer(trainerId) {
+  return request(`/api/trainers/deleteTrainer/${trainerId}`, { method: 'DELETE' });
+}

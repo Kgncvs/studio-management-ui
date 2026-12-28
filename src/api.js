@@ -9,6 +9,8 @@ export class ApiError extends Error {
   }
 }
 
+const UNSURE_WRITE = 'İşlem kaydedilmiş olabilir; yeniden göndermeden önce listeyi yenileyerek kontrol edin.';
+
 export async function request(path, { method = 'GET', body, signal } = {}) {
   let response;
   try {
@@ -21,17 +23,18 @@ export async function request(path, { method = 'GET', body, signal } = {}) {
     });
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw new ApiError(method === 'GET'
-      ? 'API’ye ulaşılamadı. API kapalı olabilir; bağlantıyı ve CORS ayarını kontrol edin.'
-      : 'API yanıtı alınamadı. İşlem kaydedilmiş olabilir; yeniden göndermeden önce listeyi yenileyerek kontrol edin.');
+    const reason = error.name === 'TimeoutError' ? 'API 15 saniye içinde yanıt vermedi.' : 'API’ye ulaşılamadı.';
+    throw new ApiError(`${reason} ${method === 'GET' ? 'API kapalı olabilir; bağlantıyı ve CORS ayarını kontrol edin.' : UNSURE_WRITE}`);
   }
+  // Silme işlemleri 204 ile gövdesiz döner; okunacak JSON yoktur.
+  if (response.status === 204) return null;
   // API'nin JSON yanıtını JavaScript'te kullanabileceğimiz veriye dönüştürürüz.
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const details = data?.errors ? Object.values(data.errors).flat() : [];
     throw new ApiError(data?.detail || data?.title || ({ 404: 'Kayıt veya endpoint bulunamadı.', 503: 'Veritabanına şu anda erişilemiyor.' }[response.status]) || 'API isteği tamamlanamadı.', response.status, details);
   }
-  if (data === null) throw new ApiError('API beklenen JSON yanıtını döndürmedi.', response.status);
+  if (data === null) throw new ApiError(`API beklenen JSON yanıtını döndürmedi.${method === 'GET' ? '' : ` ${UNSURE_WRITE}`}`, response.status);
   return data;
 }
 

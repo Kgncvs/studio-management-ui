@@ -10,16 +10,29 @@ export function getMemberById(memberId, options) {
   return request(`/api/members/getMemberById/${memberId}`, options);
 }
 
-// Yeni üyenin adı, POST isteğinin gövdesine yazılır.
-export function createMember(name) {
-  return request('/api/members/createMember', { method: 'POST', body: { name: name.trim() } });
+// Profil sayfası için dersler, gelecek oturumlar ve aidat toplamları tek yanıtta gelir.
+export function getMemberSummary(memberId, options) {
+  return request(`/api/members/getMemberSummary/${memberId}`, options);
 }
 
-export function updateMember(memberId, name) {
-  return request(`/api/members/updateMember/${memberId}`, {
-    method: 'PUT',
-    body: { name: name.trim() },
-  });
+// Boş bırakılan alan null gider. API yeni üyeye bugünün tarihini yazar, güncellemede alanı boşaltır.
+// Aylık aidat null giderse API kayıtlı tutarı korur.
+function toMemberBody({ name, phone, joinedOn, monthlyFee }) {
+  return {
+    name: name.trim(),
+    phone: phone?.trim() || null,
+    joinedOn: joinedOn || null,
+    monthlyFee: monthlyFee === undefined || monthlyFee === '' ? null : Number(monthlyFee),
+  };
+}
+
+// Yeni üyenin bilgileri, POST isteğinin gövdesine yazılır.
+export function createMember(values) {
+  return request('/api/members/createMember', { method: 'POST', body: toMemberBody(values) });
+}
+
+export function updateMember(memberId, values) {
+  return request(`/api/members/updateMember/${memberId}`, { method: 'PUT', body: toMemberBody(values) });
 }
 
 export function getMemberLessons(memberId, options) {
@@ -53,4 +66,34 @@ export function updateMemberDue(memberId, period, { amount, isPaid }) {
     method: 'PUT',
     body: { amount: Number(amount), isPaid },
   });
+}
+
+// Silinecek üye adıyla değil kimliğiyle belirtilir; aynı adlı başka üye etkilenmez.
+export function deleteMember(memberId) {
+  return request(`/api/members/deleteMember/${memberId}`, { method: 'DELETE' });
+}
+
+// Dönem veya durum boşsa o filtre gönderilmez ve tüm kayıtlar gelir.
+export function getDues({ period, isPaid } = {}, options) {
+  const query = new URLSearchParams();
+  if (period) query.set('period', period);
+  if (isPaid) query.set('isPaid', isPaid);
+  return request(`/api/members/getDues${query.size ? `?${query}` : ''}`, options);
+}
+
+// Tutar boş bırakılırsa null gider; API üyenin aylık aidatını kullanır.
+export function createMemberDue(memberId, { period, amount, isPaid }) {
+  return request(`/api/members/createMemberDue/${memberId}`, {
+    method: 'POST',
+    body: { period, amount: amount === '' ? null : Number(amount), isPaid },
+  });
+}
+
+// Dönemde kaydı olmayan ve aylık aidatı tanımlı bütün üyelere bekleyen aidat açar.
+export function createPeriodDues(period) {
+  return request('/api/members/createPeriodDues', { method: 'POST', body: { period } });
+}
+
+export function deleteMemberDue(memberId, period) {
+  return request(`/api/members/deleteMemberDue/${memberId}/${period}`, { method: 'DELETE' });
 }

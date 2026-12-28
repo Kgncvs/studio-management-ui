@@ -1,5 +1,21 @@
 // Oturum listesini tablonun satırlarına dönüştürür; kendi başına API isteği göndermez.
 import { dateLabel } from '../api.js';
+import LessonDot from './LessonDot.jsx';
+
 export default function ScheduleTable({ sessions, showDate = false, onEdit }) {
-  return <div className="table-scroll" role="region" aria-label="Ders programı tablosu" tabIndex="0"><table><thead><tr>{showDate && <th>Tarih</th>}<th>Saat</th><th>Ders</th><th>Salon</th><th>Eğitmen</th>{onEdit && <th><span className="sr-only">İşlem</span></th>}</tr></thead><tbody>{sessions.map((session) => <tr key={session.id}>{showDate && <td className="nowrap">{dateLabel(session.date)}</td>}<td><span className="time-pill">{session.time}</span></td><td className="lesson-name">{session.lesson}</td><td>{session.room}</td><td><span className="trainer-cell"><span className="initial">{session.trainer.slice(0, 1)}</span>{session.trainer}</span></td>{onEdit && <td><button className="text-button" aria-label={`${session.lesson}, ${session.time} oturumunu düzenle`} onClick={() => onEdit(session)}>Düzenle</button></td>}</tr>)}</tbody></table></div>;
+  return <table className="schedule-table">
+    <caption className="sr-only">Ders programı</caption>
+    <thead><tr>{showDate && <th scope="col">Tarih</th>}<th scope="col">Saat</th><th scope="col">Ders</th><th scope="col">Salon</th><th scope="col">Eğitmen</th><th scope="col"><span className="sr-only">İşlem</span></th></tr></thead>
+    <tbody>{sessions.map((session) => {
+      const label = `${session.lesson}, ${session.time} oturumunu düzenle`;
+      return <tr key={session.id}>
+        {showDate && <td className="cell-date">{dateLabel(session.date)}</td>}
+        <td className="cell-time">{session.time}</td>
+        <td className="cell-lesson"><span className="lesson-tag"><LessonDot lesson={session.lesson} />{session.lesson}</span></td>
+        <td className="cell-room">{session.room}</td>
+        <td className="cell-trainer">{session.trainer}</td>
+        <td className="cell-action"><button type="button" className="text-button" aria-label={label} onClick={() => onEdit(session)}>Düzenle</button></td>
+      </tr>;
+    })}</tbody>
+  </table>;
 }

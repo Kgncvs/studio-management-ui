@@ -1,40 +1,88 @@
 # Studio Management UI
 
-İzmir Tınaztepe Üniversitesi BPR215 dersinde kullanılan React + Vite stüdyo yönetim paneli. Genel Bakış, Ders Programı, Üyeler ve üye işlemleri, Salonlar, Eğitmenler ve Ders Türleri ekranlarını içerir.
+Kırmızı Köşe adlı örnek bir dövüş kulübünün yönetim paneli (React + Vite). Kulüp çalışanı üyeleri, salonları,
+eğitmenleri, dersleri ve aidatları yönetir; tahsilatı ve doluluğu görür.
 
-## Yerelde çalıştırma
+İzmir Tınaztepe Üniversitesi, İnternet Programcılığı I (BPR215) projesi.
 
-1. [Studio Management API](https://github.com/goncakoprulu/studio-management-api) projesini başlatın. Windows’ta Visual Studio’da `http` profilini seçin; terminalde proje klasöründen `dotnet run --launch-profile http` kullanabilirsiniz.
-2. [Swagger’ı açın](http://localhost:5050/swagger/index.html). `GET /api/dashboard/getDashboardSummary` isteğinin JSON döndürdüğünü kontrol edin.
-3. Node.js 22.12 veya üzeriyle bu deponun kökünde `npm ci`, ardından `npm run dev` çalıştırın. Paneli [localhost:5173](http://localhost:5173) adresinde açın.
-4. API başka adreste çalışıyorsa `.env.example` dosyasını örnek alıp `.env.local` dosyasında `VITE_API_URL` değerini değiştirin ve Vite’ı yeniden başlatın. Bu adrese `/api` veya `/swagger` eklemeyin. Frontend adresi değişirse API’nin izinli CORS adreslerini de kontrol edin.
+```text
+React sayfası → servis dosyası → .NET API → Supabase (PostgreSQL)
+```
 
-Üretim derlemesini kontrol etmek için: `npm run build`.
+## Hazır gelenler ve katkılarım
 
-### Önceki sürümden geçiş
+Başlangıç depoları: [UI](https://github.com/goncakoprulu/studio-management-starter) ve
+[API](https://github.com/goncakoprulu/studio-management-api).
 
-API ve UI depolarını birlikte güncelleyin. Çalışan API’yi durdurup güncel sürümü yeniden başlatın; ardından UI’ı yeniden çalıştırın. UI yalnızca işlem adı açıkça yazan adresleri kullanır. Örneğin üye listesi `GET /api/members/getMembers` isteğiyle gelir. Eski kısa adres için bir yedek istek gönderilmez.
+**Hazır gelenler:** React + Vite kurulumu, ortak yerleşim, `request()` ve `useResource()`, üye ve oturum listeleme,
+ekleme, düzenleme, üyenin ders türleri, tek üyenin aidatı, eğitmen ücreti.
 
-Doğrulamak için Swagger’da `GET /api/members/getMembers` isteğini çalıştırın. Ardından tarayıcıda **Network → Fetch/XHR** açıkken **Üyeler** sayfasını açın. Aynı isteği seçip **Response** içindeki üyeleri ekrandaki listeyle karşılaştırın. Bu kontrolü API’nin yerel çalışma modunda yapın; herkese açık demo modu üye listesini göstermez.
+**Eklediklerim:**
 
+- Onay pencereli silme işlemleri (`ConfirmDialog.jsx`)
+- Salon, eğitmen ve ders türü ekleme, düzenleme (`CatalogPage.jsx`)
+- Oturum kayıtları ve bekleme listesi (`RegistrationsPage.jsx`)
+- Aidat listesi ve tüm üyelere aidat açma (`DuesPage.jsx`)
+- Raporlar, Excel için CSV ve yazdırma (`ReportsPage.jsx`)
+- Yoklama (`RegistrationsPage.jsx`), eğitmen kazancı (`ReportsPage.jsx`), ders süresi (`SessionEditor.jsx`)
+- Üye formunda telefon, kayıt tarihi ve aylık aidat; üye listesini sıralama (`MembersPage.jsx`)
+- Üye profili (`MemberPage.jsx`), haftalık takvim ve haftayı kopyalama (`SchedulePanel.jsx`), dört renk teması (`ThemePicker.jsx`)
+
+**Değiştirdiklerim:** görünüm ve mobil düzen, alan altında hata mesajları, günlük salon çizelgesi.
+
+Projede yapay zekâ desteği kullanıldı.
+
+## Çalıştırma
+
+1. Bu projenin API'sini başlatın: API klasöründe `dotnet run --launch-profile http`.
+   Hocanın başlangıç API'si yeterli değildir; silme, kayıt ve rapor işlemleri onda yoktur.
+2. Node.js 22.12 veya üzeriyle bu klasörde:
+
+   ```sh
+   npm ci
+   npm run dev
+   ```
+
+3. Paneli açın: <http://localhost:5173>
+
+API başka bir adresteyse `.env.example` dosyasını `.env.local` adıyla kopyalayıp `VITE_API_URL` değerini değiştirin.
+Supabase kurulumu API deposunun README'sindedir.
+
+Test: `npm test`. Üretim derlemesi: `npm run build`.
+
+## Ekranlar
+
+| Ekran | Adres | Yapılan iş |
+|---|---|---|
+| Genel Bakış | `#home` | Sıradaki ders, sayılar, doluluk, tahsilat. Ders programı (gün, hafta, tümü): oturum ekleme, düzenleme, silme, haftayı kopyalama |
+| Ders Kayıtları | `#registrations/<oturum>` | Üyeyi oturuma kaydetme, kaydı kaldırma, yoklama |
+| Üyeler | `#members` | Arama, sıralama (ad, kayıt tarihi, aidat), aylık aidatla birlikte ekleme ve düzenleme, silme |
+| Üye Profili | `#member/<üye>` | Dersler, gelecek oturumlar, aidat geçmişi |
+| Üyenin Dersleri | `#member-lessons/<üye>` | İlgilendiği ders türleri |
+| Aidatlar | `#dues`, `#dues/<üye>` | Ekleme, ödendi veya bekliyor yapma, silme |
+| Raporlar | `#reports` | Haftalık ve aylık tahsilat, bekleyen aidat, doluluk, eğitmen kazancı |
+| Salonlar, Eğitmenler, Ders Türleri | `#rooms`, `#trainers`, `#lessons` | Ekleme, düzenleme, silme |
+
+`App.jsx` adresi böler: `#member/4` için sayfa `member`, kimlik `4` olur ve sayfaya `memberId` olarak geçer.
 
 ## Dosya düzeni
 
-- `src/pages/`: Sayfaların içerikleri ve ekran akışları.
-- `src/layouts/DashboardLayout.jsx`: Menü, üst bar, sayfa içeriği ve footer için ortak yerleşim.
-- `src/components/`: Sidebar, StatCard ve ScheduleTable gibi tekrar kullanılan parçalar.
-- `src/services/`: İstek adresleri, HTTP yöntemleri ve gönderilecek veri; her konu kendi servisinde.
-  - `dashboard.service.js` genel bakış özetini, `session.service.js` ders programını ve oturum işlemlerini yönetir.
-  - `member.service.js` üyeler, ders kayıtları ve aidatları; `trainer.service.js` eğitmenleri ve ücretlerini yönetir.
-  - `catalog.service.js` salonları ve ders türlerini listeler.
-- `src/api.js`: Ortak API adresi, HTTP isteği ve hata işleme.
-- `src/hooks/useResource.js`: Bir servis fonksiyonunu çalıştırır; yükleme, hata, iptal ve yenileme durumlarını yönetir.
-- `src/studio-theme.css`: Renk, tipografi ve ortak görsel kimlik.
+| Klasör / dosya | Görevi |
+|---|---|
+| `src/pages/` | Ekranlar |
+| `src/layouts/DashboardLayout.jsx` | Ortak menü, üst çubuk ve alt bilgi |
+| `src/components/` | Tekrar kullanılan parçalar: form, onay penceresi, takvim, kartlar |
+| `src/services/` | API adresleri ve gönderilen veri; her konu ayrı dosyada |
+| `src/api.js` | Ortak istek ve hata işleme |
+| `src/hooks/` | `useResource`: yükleniyor, veri, hata ve yenileme; `useStudioNow`: İstanbul saati |
+| `src/utils/` | Tarih, sıralama, CSV, tema gibi yardımcılar |
+| `src/styles/` | Renkler ve stiller; kararlar `docs/tasarim-notu.md` içinde |
 
-Örneğin üye listesini takip etmek için `MembersPage.jsx` → `getMembers()` (`member.service.js`) → `request()` (`api.js`) yolunu izleyin. Tarayıcıda Geliştirici Araçları → Network → Fetch/XHR bölümünde üye listesi için `GET /api/members/getMembers`, tek üye için `GET /api/members/getMemberById/1`, yeni üye için `POST /api/members/createMember` görünür. Servis adı ile URL’deki işlem adı aynıdır. Yeni bir istek eklerken adresi sayfaya değil ilgili servise yazın. Servis sözleşmesini kontrol etmek için `npm test` çalıştırın.
+## Örnek akış: salon silme
 
-## Genel Bakış’ta hızlı işlemler
+1. `CatalogPage.jsx` içinde **Sil**'e basınca `ConfirmDialog` açılır; henüz istek gitmez.
+2. Onaylanınca `deleteRoom(id)` (`catalog.service.js`), `DELETE /api/rooms/deleteRoom/<id>` isteğini gönderir.
+3. Salonda oturum varsa API 409 döndürür; pencere açık kalır ve nedeni yazar.
+4. Silme başarılıysa API 204 döndürür; pencere kapanır, liste API'den yeniden istenir.
 
-- **Yeni oturum** ve **Yeni üye** bağlantıları ilgili formu açar.
-- **Bugünkü oturumlar** bölümünde salon seçimi, yüklenen listeyi ek bir API isteği olmadan filtreler.
-- Üye listesindeki arama, ad veya tam üye numarasıyla çalışır.
+İstekler tarayıcıda **F12 → Network → Fetch/XHR** bölümünde görülür.

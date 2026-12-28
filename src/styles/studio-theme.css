@@ -1,0 +1,131 @@
+/* Panelin renklerini, yazılarını ve temel öğelerini tanımlar. Yazı boyutları 32, 24, 18, 16 ve 13 pikseldir. Boşluklar 8, 16, 24, 32 ve 48 pikseldir.
+   Dört tema vardır: Kobalt ve Mor (açık), Lime ve Turuncu (koyu).
+   light-dark(Kobalt, Lime): tarayıcı, color-scheme değerine göre iki renkten birini kullanır. Mor ve Turuncu, aşağıda yalnızca farklı olan renkleri değiştirir. */
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#f7f9fc, #171a20);
+  --paper: light-dark(#ffffff, #21252e);
+  --ink: light-dark(#0f172a, #ffffff);
+  --muted: light-dark(#475569, #9ea7b3);
+  --line: light-dark(#e2e8f0, #323844);
+  --edge: light-dark(#cbd5e1, #475062);
+  --control: light-dark(#64748b, #8791a0); /* Giriş alanı kenarlığı; zeminle 3:1 karşıtlık sağlar. */
+  --hover: light-dark(#f1f5f9, #2a2f3a);
+  --track: light-dark(#e2e8f0, #3a4150);
+  /* Ana vurgu: yalnızca sayfanın asıl düğmesi ve aktif ders. */
+  --key: light-dark(#2563eb, #c6f432);
+  --key-strong: light-dark(#1d4ed8, #d6fa62);
+  --on-key: light-dark(#ffffff, #0d0f12); /* Vurgunun üstündeki yazı. */
+  --key-soft: color-mix(in srgb, var(--key) 8%, var(--paper));
+  /* Bağlantı, odak ve seçim nötrdür; ana vurguyla yarışmaz. */
+  --accent: var(--ink);
+  --accent-soft: light-dark(#e9eef6, #303643);
+  /* Menü ve afişin ortası bütün temalarda koyudur. */
+  --night: light-dark(#0f172a, #21252e);
+  --night-hover: light-dark(#1b2539, #2a2f3a);
+  --night-active: light-dark(#28344b, #39404e);
+  --night-line: light-dark(#3a4760, #475062);
+  --night-text: light-dark(#d5dceb, #d3d8df);
+  --night-muted: light-dark(#a3b0c8, #a6afba);
+  --red: #e5262d; /* Yalnızca logodaki kırmızı köşe. */
+  --bar: light-dark(#10b981, #c6f432); /* Doluluk ve tahsilat çubukları. */
+  --full: light-dark(#d97706, #ffb74d); /* Kontenjan doldu. */
+  --present: light-dark(#047857, #15803d); /* Yoklama: geldi. Gelmedi için --danger-fill kullanılır. */
+  --success: light-dark(#047857, #4ade9b);
+  --success-soft: light-dark(#ecfdf5, #1b3629);
+  --success-line: light-dark(#a7e8cd, #2f6549);
+  --warning: light-dark(#8f400b, #ffb74d);
+  --warning-soft: light-dark(#fff8eb, #3a2f1c);
+  --warning-line: light-dark(#f5d79a, #755d33);
+  --danger: light-dark(#b42318, #ff9d94);
+  --danger-soft: light-dark(#fef3f2, #43272b);
+  --danger-line: light-dark(#f5c6c1, #834646);
+  --danger-fill: #b42318;
+  --danger-fill-strong: #8f1c13;
+  /* Ders türleri. Soluk zemin ve kenarlık bu renklerden türetilir (styles.css). */
+  --lesson-teal: light-dark(#0b756c, #5fd6c9);
+  --lesson-violet: light-dark(#6d33dc, #bfa4ff);
+  --lesson-pink: light-dark(#b81f61, #ff9dc4);
+  --lesson-orange: light-dark(#a9480a, #ffb27a);
+  --veil: #06080cb3;
+  --radius: 8px; /* Düğme, giriş alanı ve etiket. */
+  --radius-card: 12px; /* Kart ve pencere. */
+  --shadow: 0 1px 2px light-dark(#1b2a4a0f, transparent), 0 12px 32px -20px light-dark(#1b2a4a52, transparent);
+  --ease: 160ms ease-out;
+  color: var(--ink);
+  background: var(--ground);
+  font-family: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+/* Menüdeki tema seçici bu niteliği yazar; seçim yoksa cihazın ayarına göre Kobalt veya Lime kullanılır. */
+:root[data-theme="kobalt"] { color-scheme: light; }
+:root[data-theme="lime"] { color-scheme: dark; }
+/* Yazdırırken Kobalt kullanılır; bu yüzden Mor ve Turuncu yalnızca ekrandadır. */
+@media screen {
+  :root[data-theme="mor"] {
+    color-scheme: light;
+    --ground: #f8f7fb;
+    --ink: #1c1530;
+    --muted: #595270;
+    --line: #e6e2f0;
+    --edge: #d1cbe0;
+    --control: #766e8c;
+    --hover: #f4f1fa;
+    --track: #e6e2f0;
+    --key: #6d3be0;
+    --key-strong: #5a2bc4;
+    --accent-soft: #eeeaf7;
+    --night: #1e1733;
+    --night-hover: #2a2145;
+    --night-active: #3a2f5b;
+    --night-line: #4c4070;
+    --night-text: #ddd7ec;
+    --night-muted: #b1a8c9;
+    --lesson-violet: #1d5fbf; /* Ana vurguyla karışmasın diye mavi. */
+  }
+  :root[data-theme="turuncu"] {
+    color-scheme: dark;
+    --ground: #1c1c1c;
+    --paper: #282828;
+    --ink: #f5f5f5;
+    --muted: #b8b8b8;
+    --line: #3a3a3a;
+    --edge: #525252;
+    --control: #949494;
+    --hover: #323232;
+    --track: #444444;
+    --key: #ff5722;
+    --key-strong: #ff7447;
+    --on-key: #121212; /* Beyaz yazı turuncuda 4,5:1 karşıtlığa ulaşmaz. */
+    --accent-soft: #383838;
+    --night: #282828;
+    --night-hover: #323232;
+    --night-active: #424242;
+    --night-line: #525252;
+    --night-text: #dadada;
+    --night-muted: #b2b2b2;
+    --bar: #a3a3a3; /* Turuncu aktif derse kalsın diye çubuk gridir; dolunca --full olur. */
+    --lesson-orange: #8fbcff; /* Ana vurguyla karışmasın diye mavi. */
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, h3, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+a { color: inherit; text-decoration: none; }
+button, input, select { font: inherit; color: inherit; }
+button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+button:disabled, fieldset:disabled button { cursor: not-allowed; opacity: .55; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Bu öğeler odağı yalnızca koddan alır; tıklanabilir olmadıkları için çerçeve gerekmez. */
+main:focus, h1:focus { outline: none; }
+h1 { font-size: 2rem; font-weight: 700; line-height: 1.25; letter-spacing: -.02em; text-wrap: balance; }
+h2 { font-size: 1.5rem; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; }
+h3 { font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
+h1, h2, p { overflow-wrap: anywhere; }
+small { font-size: .8125rem; }
+.muted { color: var(--muted); max-width: 65ch; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
