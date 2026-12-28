@@ -27,6 +27,7 @@ function toSessionBody(values) {
     lessonTypeId: Number(values.lessonTypeId),
     roomId: Number(values.roomId),
     trainerId: Number(values.trainerId),
+    durationMinutes: Number(values.durationMinutes),
   };
 }
 
@@ -58,4 +59,9 @@ export function addSessionMember(sessionId, memberId) {
 // İki kimlik birlikte gider; böylece yalnızca bu üyenin bu oturumdaki kaydı kalkar.
 export function removeSessionMember(sessionId, memberId) {
   return request(`/api/sessions/removeSessionMember/${sessionId}/${memberId}`, { method: 'DELETE' });
+}
+
+// attended: true geldi, false gelmedi, null işareti kaldırır.
+export function updateAttendance(sessionId, memberId, attended) {
+  return request(`/api/sessions/updateAttendance/${sessionId}/${memberId}`, { method: 'PUT', body: { attended } });
 }

@@ -1,4 +1,4 @@
-// Üyeleri oturumlara kaydeder, yanlış kaydı kaldırır ve bekleme listesini gösterir.
+// Üyeleri oturumlara kaydeder, yanlış kaydı kaldırır, yoklama alır ve bekleme listesini gösterir.
 import { useCallback, useState } from 'react';
 import { dateLabel, studioDate } from '../api.js';
 import { getMembers } from '../services/member.service.js';
@@ -8,16 +8,49 @@ import {
   getSessionMembers,
   getSessions,
   removeSessionMember,
+  updateAttendance,
 } from '../services/session.service.js';
+import { durationLabel } from '../utils/dates.js';
 import { seatsLabel } from '../utils/seats.js';
 import useResource from '../hooks/useResource.js';
-import { EmptyState, ErrorMessage, PageHeading, Resource, SuccessMessage } from '../components/Feedback.jsx';
+import { studioMinutes } from '../hooks/useStudioNow.js';
+import { ErrorMessage, PageHeading, RefreshButton, Resource, SuccessMessage } from '../components/Feedback.jsx';
+import { toMinutes } from '../components/DayBoard.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import EditForm from '../components/EditForm.jsx';
 import Icon from '../components/Icon.jsx';
 import LessonDot from '../components/LessonDot.jsx';
 import Meter from '../components/Meter.jsx';
 import Avatar from '../components/Avatar.jsx';
+
+const marks = [[true, 'Geldi'], [false, 'Gelmedi']];
+
+// Bir üyenin yoklaması. Seçili düğmeye yeniden basmak işareti kaldırır.
+function Attendance({ sessionId, member, loading, onSaved }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  async function mark(value) {
+    // Liste yenilenirken eldeki işaret eskidir; yanlış değer gönderilmesin diye beklenir.
+    if (busy || loading) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await updateAttendance(sessionId, member.memberId, member.attended === value ? null : value);
+      onSaved();
+    } catch (failure) { setError(failure); }
+    finally { setBusy(false); }
+  }
+  return (
+    <>
+      <div className="segmented attendance" role="group" aria-label={`${member.name}: yoklama`} aria-busy={busy}>
+        {marks.map(([value, label]) => (
+          <button key={label} type="button" className={value ? 'is-present' : 'is-absent'} aria-pressed={member.attended === value} onClick={() => mark(value)}>{label}</button>
+        ))}
+      </div>
+      {error && <div className="attendance-error"><ErrorMessage error={error} /></div>}
+    </>
+  );
+}
 
 // Seçilen oturumun katılımcıları. onChanged, soldaki listedeki kişi sayısını yeniletir.
 function SessionMembers({ session, onChanged }) {
@@ -36,23 +69,29 @@ function SessionMembers({ session, onChanged }) {
   return (
     <section className="panel" aria-labelledby="session-title">
       <h2 id="session-title">{session.time} {session.lesson}</h2>
-      <p className="muted">{dateLabel(session.date)}, {session.room}, {session.trainer}</p>
+      <p className="muted">{dateLabel(session.date)}, {durationLabel(session.durationMinutes)}, {session.room}, {session.trainer}</p>
       {notice && <SuccessMessage>{notice}</SuccessMessage>}
       <Resource resource={registered}>
         {({ capacity, members }) => {
           const waiting = members.filter((member) => member.isWaiting).length;
+          // Ders günü gelmeden yoklama açılmaz; aynı kuralı API de denetler.
+          const canMark = session.date <= studioDate();
+          const marked = members.filter((member) => member.attended !== null).length;
           return (
             <>
               <p className="capacity">
                 <strong>{members.length - waiting}/{capacity}</strong> yer dolu{waiting > 0 && `, ${waiting} kişi bekliyor`}
               </p>
               <Meter value={members.length} max={capacity} />
+              {marked > 0 && <p className="muted">Yoklama: {members.filter((member) => member.attended).length} geldi, {members.filter((member) => member.attended === false).length} gelmedi</p>}
               {members.length ? (
                 <ol className="people">
                   {members.map((member) => (
                     <li key={member.memberId}>
                       <a className="person cell-name" href={`#member/${member.memberId}`}><Avatar name={member.name} /><span>{member.name} <span className="cell-no">#{member.memberId}</span></span></a>
                       {member.isWaiting && <span className="badge unpaid">Beklemede</span>}
+                      {/* Kontenjan sonradan küçülürse işaretli üye beklemeye düşebilir; işareti geri alınabilsin. */}
+                      {canMark && (!member.isWaiting || member.attended !== null) && <Attendance sessionId={session.id} member={member} loading={registered.loading} onSaved={() => { setNotice(''); registered.reload(); }} />}
                       <button
                         className="text-button is-danger"
                         aria-label={`${member.name} (#${member.memberId}): Kaydı kaldır`}
@@ -72,8 +111,9 @@ function SessionMembers({ session, onChanged }) {
                   const options = all
                     .filter((member) => !members.some((item) => item.memberId === member.id))
                     .map((member) => ({ id: member.id, name: `${member.name} (#${member.id})` }));
-                  // Liste yenilenirken eski seçenekler gösterilmez; aynı üye yanlışlıkla yeniden gönderilmez.
-                  if (registered.loading) return <p className="muted">Liste yenileniyor…</p>;
+                  // Kayıt eklenip silinince eski seçenekler gösterilmez; aynı üye yanlışlıkla yeniden gönderilmez.
+                  // Yoklamada mesaj (notice) yoktur: üye listesi değişmediği için form yerinde kalır.
+                  if (registered.loading && notice) return <p className="muted">Liste yenileniyor…</p>;
                   if (!options.length) return <p className="muted">Tüm üyeler bu oturuma kayıtlı.</p>;
                   return (
                     <EditForm
@@ -132,14 +172,16 @@ export default function RegistrationsPage({ sessionId }) {
   const date = selected.data?.date ?? pickedDate ?? (selected.loading ? null : studioDate());
   const loadSessions = useCallback((options) => getSessions({ date }, options), [date]);
   const sessions = useResource(date ? loadSessions : null);
+  // Oturum seçilmediyse sıradaki ders açılır. Saat, sayfa açılırken alınır; işlem sürerken seçim kendiliğinden değişmez.
+  const [openedAt] = useState(studioMinutes);
+  const list = sessions.data || [];
+  const next = date === studioDate() ? list.find((session) => toMinutes(session.time) >= openedAt) ?? list.at(-1) : list[0];
+  const current = sessionId ? selected.data : next;
 
   return (
     <>
-      <PageHeading title="Ders Kayıtları" description="Üyeleri oturumlara kaydedin veya yanlış kaydı kaldırın.">
-        <button className="button secondary" onClick={() => { sessions.reload(); selected.reload(); setRevision((v) => v + 1); }}>
-          <Icon name="refresh" size={17} />
-          Yenile
-        </button>
+      <PageHeading title="Ders Kayıtları" description="Üyeleri oturumlara kaydedin, ders günü yoklamayı alın.">
+        <RefreshButton onClick={() => { sessions.reload(); selected.reload(); setRevision((v) => v + 1); }} />
       </PageHeading>
       <section className="filters" aria-label="Oturum tarihi">
         <label className="field">
@@ -157,20 +199,20 @@ export default function RegistrationsPage({ sessionId }) {
           />
         </label>
       </section>
-      <div className="split">
+      <div className={sessionId || !sessions.data || current ? 'split' : undefined}>
         <section className="panel" aria-labelledby="sessions-title">
           <h2 id="sessions-title">Oturumlar</h2>
           <Resource
             resource={date ? sessions : selected}
             emptyIcon="calendar"
             emptyTitle="Bu tarihte ders yok"
-            empty="Başka bir tarih seçin veya Ders Programı sayfasından oturum ekleyin."
+            empty="Başka bir tarih seçin veya Genel Bakış sayfasından oturum ekleyin."
           >
             {(data) => date && (
               <ul className="session-picker">
                 {data.map((session) => (
                   <li key={session.id}>
-                    <a href={`#registrations/${session.id}`} onClick={() => setPickedDate(date)} aria-current={session.id === sessionId ? 'true' : undefined}>
+                    <a href={`#registrations/${session.id}`} onClick={() => setPickedDate(date)} aria-current={session.id === current?.id ? 'true' : undefined}>
                       <span className="cell-time">{session.time}</span>
                       <span><span className="lesson-tag"><LessonDot lesson={session.lesson} />{session.lesson}</span><small>{session.room}, {session.trainer}</small><small>{seatsLabel(session)}</small><Meter value={session.memberCount} max={session.capacity} /></span>
                     </a>
@@ -180,13 +222,9 @@ export default function RegistrationsPage({ sessionId }) {
             )}
           </Resource>
         </section>
-        {selected.data ? (
-          <SessionMembers key={`${selected.data.id}:${revision}`} session={selected.data} onChanged={sessions.reload} />
-        ) : selected.error ? (
-          <ErrorMessage error={selected.error} retry={selected.reload} />
-        ) : !sessionId && (
-          <EmptyState icon="check" title="Oturum seçin" text="Katılımcıları görmek için listeden bir oturum seçin." />
-        )}
+        {current
+          ? <SessionMembers key={`${current.id}:${revision}`} session={current} onChanged={sessions.reload} />
+          : <ErrorMessage error={selected.error} retry={selected.reload} />}
       </div>
     </>
   );

@@ -74,14 +74,11 @@ export default function DayBoard({ sessions, rooms, showNow = false, onEdit }) {
                 {lane.map(({ session }) => {
                   const color = lessonColor(session.lesson);
                   const at = percent(place(toMinutes(session.time)));
-                  // Kontenjan yalnızca Ders Programı verisinde vardır; Genel Bakış'ta çubuk çizilmez.
-                  const seats = session.capacity ? `, ${seatsLabel(session)}` : '';
-                  const label = `${session.time} ${session.lesson} ${session.trainer}, ${session.room}${seats}: düzenle`;
-                  const body = <><strong><LessonDot lesson={session.lesson} />{session.time}</strong> <span>{session.lesson}</span> <small>{session.trainer}</small>{seats && <Meter value={session.memberCount} max={session.capacity} />}</>;
+                  const seats = seatsLabel(session);
+                  const label = `${session.time} ${session.lesson} ${session.trainer}, ${session.room}, ${seats}: düzenle`;
+                  const body = <><strong><LessonDot lesson={session.lesson} />{session.time}</strong> <span>{session.lesson}</span> <small>{session.trainer}</small><Meter value={session.memberCount} max={session.capacity} /></>;
                   return <li key={session.id}>
-                    {onEdit
-                      ? <button type="button" className={`carriage lesson-${color}`} style={{ left: at }} aria-label={label} onClick={() => onEdit(session)}>{body}</button>
-                      : <a className={`carriage lesson-${color}`} style={{ left: at }} href={`#sessions/${session.id}`} aria-label={label}>{body}</a>}
+                    <button type="button" className={`carriage lesson-${color}`} style={{ left: at }} aria-label={label} onClick={() => onEdit(session)}>{body}</button>
                   </li>;
                 })}
                 {!lane.length && <li className="rail-empty">Ders yok</li>}

@@ -14,9 +14,7 @@ export default function ScheduleTable({ sessions, showDate = false, onEdit }) {
         <td className="cell-lesson"><span className="lesson-tag"><LessonDot lesson={session.lesson} />{session.lesson}</span></td>
         <td className="cell-room">{session.room}</td>
         <td className="cell-trainer">{session.trainer}</td>
-        <td className="cell-action">{onEdit
-          ? <button type="button" className="text-button" aria-label={label} onClick={() => onEdit(session)}>Düzenle</button>
-          : <a className="text-button" href={`#sessions/${session.id}`} aria-label={label}>Düzenle</a>}</td>
+        <td className="cell-action"><button type="button" className="text-button" aria-label={label} onClick={() => onEdit(session)}>Düzenle</button></td>
       </tr>;
     })}</tbody>
   </table>;

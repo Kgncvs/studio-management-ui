@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { dateLabel, money } from '../api.js';
 import { getMemberSummary } from '../services/member.service.js';
 import { periodLabel } from '../utils/dates.js';
+import { phoneLabel } from '../utils/phone.js';
 import useResource from '../hooks/useResource.js';
 import { EmptyState, PageHeading, Resource } from '../components/Feedback.jsx';
 import Avatar from '../components/Avatar.jsx';
@@ -35,6 +36,15 @@ export default function MemberPage({ memberId }) {
                     {data.lessons.map((lesson) => <li key={lesson.id} className="lesson-tag"><LessonDot lesson={lesson.name} />{lesson.name}</li>)}
                   </ul>
                 ) : <p className="muted">Henüz ders kaydı yok.</p>}
+                <p className="muted">
+                  Yoklama: {data.attendanceTotal
+                    ? <><strong>{data.attendedCount}/{data.attendanceTotal}</strong> derse geldi (%{Math.round((data.attendedCount * 100) / data.attendanceTotal)})</>
+                    : 'henüz alınmadı'}
+                </p>
+                <p className="muted">
+                  Telefon: {data.phone ? <a href={`tel:${data.phone}`}>{phoneLabel(data.phone)}</a> : 'yazılmamış'}
+                  {', üyelik başlangıcı: '}{data.joinedOn ? dateLabel(data.joinedOn) : 'yazılmamış'}
+                </p>
               </div>
             </section>
             <section className="stats stats-three" aria-label="Aidat özeti">

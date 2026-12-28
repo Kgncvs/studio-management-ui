@@ -23,6 +23,10 @@ export function Resource({ resource, children, empty = 'Henüz kayıt bulunmuyor
   if (Array.isArray(resource.data) && resource.data.length === 0) return <EmptyState icon={emptyIcon} title={emptyTitle} text={empty}>{emptyAction}</EmptyState>;
   return resource.data !== null ? children(resource.data) : null;
 }
+// Sayfadaki veriyi yeniden ister; ana düğmeyle yarışmasın diye yalnızca simgedir.
+export function RefreshButton({ onClick }) {
+  return <button type="button" className="icon-button" aria-label="Sayfayı yenile" title="Yenile" onClick={onClick}><Icon name="refresh" size={19} /></button>;
+}
 export function PageHeading({ title, description, children }) {
   return <div className="page-heading"><div><h1 tabIndex={-1}>{title}</h1><p className="muted">{description}</p></div><div className="heading-actions">{children}</div></div>;
 }

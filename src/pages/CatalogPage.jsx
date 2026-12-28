@@ -20,7 +20,7 @@ import {
   updateTrainerFee,
 } from '../services/trainer.service.js';
 import useResource from '../hooks/useResource.js';
-import { PageHeading, Resource, SuccessMessage } from '../components/Feedback.jsx';
+import { PageHeading, RefreshButton, Resource, SuccessMessage } from '../components/Feedback.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import Drawer from '../components/Drawer.jsx';
 import EditForm, { amountField, nameField } from '../components/EditForm.jsx';
@@ -129,10 +129,7 @@ export default function CatalogPage({ kind }) {
   return (
     <>
       <PageHeading title={config.title} description={config.description}>
-        <button className="button secondary" onClick={items.reload}>
-          <Icon name="refresh" size={17} />
-          Yenile
-        </button>
+        <RefreshButton onClick={items.reload} />
         <button className="button primary" onClick={() => show('edit')}>
           <Icon name="plus" size={18} />
           {config.one} ekle

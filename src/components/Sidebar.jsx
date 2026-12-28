@@ -1,10 +1,10 @@
 // Sol menü bağlantılarını gruplar ve açık sayfayı işaretler.
 import Icon from './Icon.jsx';
-import ThemeToggle from './ThemeToggle.jsx';
+import ThemePicker from './ThemePicker.jsx';
 
 const groups = [
   { label: 'Günlük işler', links: [
-    ['home', 'Genel Bakış', 'home'], ['sessions', 'Ders Programı', 'calendar'],
+    ['home', 'Genel Bakış', 'home'],
     ['members', 'Üyeler', 'members'], ['registrations', 'Ders Kayıtları', 'check'], ['dues', 'Aidatlar', 'dues'],
     ['reports', 'Raporlar', 'reports'],
   ] },
@@ -34,6 +34,6 @@ export default function Sidebar({ page: current, onNavigate, open }) {
         </a>)}
       </div>)}
     </nav>
-    <ThemeToggle />
+    <ThemePicker />
   </aside>;
 }

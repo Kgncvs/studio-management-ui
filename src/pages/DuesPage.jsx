@@ -4,7 +4,7 @@ import { dateLabel, money, studioDate } from '../api.js';
 import { periodLabel } from '../utils/dates.js';
 import { createMemberDue, createPeriodDues, deleteMemberDue, getDues, getMembers, updateMemberDue } from '../services/member.service.js';
 import useResource from '../hooks/useResource.js';
-import { ErrorMessage, PageHeading, Resource, SuccessMessage } from '../components/Feedback.jsx';
+import { ErrorMessage, PageHeading, RefreshButton, Resource, SuccessMessage } from '../components/Feedback.jsx';
 import Avatar from '../components/Avatar.jsx';
 import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import Drawer from '../components/Drawer.jsx';
@@ -87,10 +87,7 @@ export default function DuesPage() {
   return (
     <>
       <PageHeading title="Aidatlar" description="Dönem aidatlarını ekleyin, ödenenleri ve bekleyenleri takip edin.">
-        <button className="button secondary" onClick={dues.reload}>
-          <Icon name="refresh" size={17} />
-          Yenile
-        </button>
+        <RefreshButton onClick={dues.reload} />
         <button className="button secondary" onClick={() => show('period')}>
           <Icon name="members" size={18} />
           Tüm üyelere aidat aç

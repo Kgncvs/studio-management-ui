@@ -4,7 +4,6 @@ import DashboardLayout from './layouts/DashboardLayout.jsx';
 import { pageTitle } from './components/Sidebar.jsx';
 import HomePage from './pages/HomePage.jsx';
 import CatalogPage from './pages/CatalogPage.jsx';
-import SessionsPage from './pages/SessionsPage.jsx';
 import MembersPage from './pages/MembersPage.jsx';
 import MemberPage from './pages/MemberPage.jsx';
 import MemberRecordsPage from './pages/MemberRecordsPage.jsx';
@@ -35,7 +34,6 @@ export default function App() {
   let content;
   if (page === 'home') content = <HomePage/>;
   else if (['rooms', 'trainers', 'lessons'].includes(page)) content = <CatalogPage key={page} kind={page}/>;
-  else if (page === 'sessions') content = <SessionsPage key={route} startCreating={param === 'new'} editId={Number(param) || null}/>;
   else if (page === 'members') content = <MembersPage key={route} startCreating={param === 'new'}/>;
   else if (page === 'member') content = <MemberPage key={route} memberId={Number(param) || 0}/>;
   else if (page === 'registrations') content = <RegistrationsPage key={page} sessionId={Number(param) || null}/>;

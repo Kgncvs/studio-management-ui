@@ -24,7 +24,9 @@ ekleme, düzenleme, üyenin ders türleri, tek üyenin aidatı, eğitmen ücreti
 - Oturum kayıtları ve bekleme listesi (`RegistrationsPage.jsx`)
 - Aidat listesi ve tüm üyelere aidat açma (`DuesPage.jsx`)
 - Raporlar, Excel için CSV ve yazdırma (`ReportsPage.jsx`)
-- Üye profili (`MemberPage.jsx`), haftalık takvim ve haftayı kopyalama, koyu tema
+- Yoklama (`RegistrationsPage.jsx`), eğitmen kazancı (`ReportsPage.jsx`), ders süresi (`SessionEditor.jsx`)
+- Üye formunda telefon, kayıt tarihi ve aylık aidat; üye listesini sıralama (`MembersPage.jsx`)
+- Üye profili (`MemberPage.jsx`), haftalık takvim ve haftayı kopyalama (`SchedulePanel.jsx`), dört renk teması (`ThemePicker.jsx`)
 
 **Değiştirdiklerim:** görünüm ve mobil düzen, alan altında hata mesajları, günlük salon çizelgesi.
 
@@ -52,14 +54,13 @@ Test: `npm test`. Üretim derlemesi: `npm run build`.
 
 | Ekran | Adres | Yapılan iş |
 |---|---|---|
-| Genel Bakış | `#home` | Bugünün dersleri, sayılar, doluluk, tahsilat |
-| Ders Programı | `#sessions` | Gün, hafta ve tüm tarihler; oturum ekleme, düzenleme, silme; haftayı kopyalama |
-| Ders Kayıtları | `#registrations/<oturum>` | Üyeyi oturuma kaydetme, kaydı kaldırma |
-| Üyeler | `#members` | Arama, ekleme, düzenleme, silme |
+| Genel Bakış | `#home` | Sıradaki ders, sayılar, doluluk, tahsilat. Ders programı (gün, hafta, tümü): oturum ekleme, düzenleme, silme, haftayı kopyalama |
+| Ders Kayıtları | `#registrations/<oturum>` | Üyeyi oturuma kaydetme, kaydı kaldırma, yoklama |
+| Üyeler | `#members` | Arama, sıralama (ad, kayıt tarihi, aidat), aylık aidatla birlikte ekleme ve düzenleme, silme |
 | Üye Profili | `#member/<üye>` | Dersler, gelecek oturumlar, aidat geçmişi |
 | Üyenin Dersleri | `#member-lessons/<üye>` | İlgilendiği ders türleri |
 | Aidatlar | `#dues`, `#dues/<üye>` | Ekleme, ödendi veya bekliyor yapma, silme |
-| Raporlar | `#reports` | Haftalık ve aylık tahsilat, bekleyen aidat, doluluk |
+| Raporlar | `#reports` | Haftalık ve aylık tahsilat, bekleyen aidat, doluluk, eğitmen kazancı |
 | Salonlar, Eğitmenler, Ders Türleri | `#rooms`, `#trainers`, `#lessons` | Ekleme, düzenleme, silme |
 
 `App.jsx` adresi böler: `#member/4` için sayfa `member`, kimlik `4` olur ve sayfaya `memberId` olarak geçer.
@@ -73,8 +74,8 @@ Test: `npm test`. Üretim derlemesi: `npm run build`.
 | `src/components/` | Tekrar kullanılan parçalar: form, onay penceresi, takvim, kartlar |
 | `src/services/` | API adresleri ve gönderilen veri; her konu ayrı dosyada |
 | `src/api.js` | Ortak istek ve hata işleme |
-| `src/hooks/useResource.js` | Yükleniyor, veri, hata ve yenileme durumları |
-| `src/utils/` | Tarih, CSV, tema gibi yardımcılar |
+| `src/hooks/` | `useResource`: yükleniyor, veri, hata ve yenileme; `useStudioNow`: İstanbul saati |
+| `src/utils/` | Tarih, sıralama, CSV, tema gibi yardımcılar |
 | `src/styles/` | Renkler ve stiller; kararlar `docs/tasarim-notu.md` içinde |
 
 ## Örnek akış: salon silme

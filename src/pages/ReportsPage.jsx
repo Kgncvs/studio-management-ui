@@ -1,11 +1,11 @@
 // Haftalık ve aylık tahsilatı bekleyen aidatlardan ayrı gösterir. Toplamlar API'den hazır gelir.
 import { useCallback, useState } from 'react';
-import { dateLabel, money, studioDate } from '../api.js';
+import { money, studioDate } from '../api.js';
 import { downloadCsv } from '../utils/csv.js';
-import { periodLabel, shiftDate, shortDate, weekDays } from '../utils/dates.js';
-import { getCollectionReport, getOccupancyReport } from '../services/report.service.js';
+import { durationLabel, periodLabel, shiftDate, shortDate, weekDays } from '../utils/dates.js';
+import { getCollectionReport, getOccupancyReport, getTrainerEarnings } from '../services/report.service.js';
 import useResource from '../hooks/useResource.js';
-import { EmptyState, PageHeading, Resource } from '../components/Feedback.jsx';
+import { EmptyState, PageHeading, RefreshButton, Resource } from '../components/Feedback.jsx';
 import Icon from '../components/Icon.jsx';
 import OccupancyTable from '../components/OccupancyTable.jsx';
 import StatCard from '../components/StatCard.jsx';
@@ -36,6 +36,45 @@ function Occupancy({ monday }) {
   );
 }
 
+// Eğitmenlerin seçilen aydaki kazancı; tutarı arayüz değil API hesaplar.
+function TrainerEarnings({ period }) {
+  const load = useCallback((options) => getTrainerEarnings(period, options), [period]);
+  const earnings = useResource(load);
+  return (
+    <section className="panel" aria-labelledby="earnings-title">
+      <h2 id="earnings-title">{periodLabel(period)} eğitmen kazancı</h2>
+      <Resource resource={earnings}>
+        {(data) => (
+          <>
+            <p className="panel-figure"><strong>{money(data.total)}</strong>{' '}<span>Yalnızca biten dersler sayılır. Şimdiki saatlik ücret kullanılır.</span></p>
+            {data.trainers.length ? (
+              <table className="money-table">
+                <caption className="sr-only">Eğitmenlere göre kazanç</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Eğitmen</th>
+                    <th scope="col">Ders</th>
+                    <th scope="col" className="cell-amount">Kazanç</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.trainers.map((row) => (
+                    <tr key={row.trainerId}>
+                      <td className="cell-name">{row.name} <span className="cell-no">saati {money(row.hourlyFee)}</span></td>
+                      <td className="cell-period">{row.sessions ? `${row.sessions} ders, ${durationLabel(row.minutes)}` : 'Ders yok'}</td>
+                      <td className="cell-amount">{money(row.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : <EmptyState icon="trainers" title="Eğitmen yok" text="Eğitmenler sayfasından ilk kaydı ekleyin." />}
+          </>
+        )}
+      </Resource>
+    </section>
+  );
+}
+
 function DueRows({ caption, rows, showPaidOn }) {
   return (
     <table className="money-table">
@@ -44,7 +83,7 @@ function DueRows({ caption, rows, showPaidOn }) {
         <tr>
           <th scope="col">Üye</th>
           <th scope="col">Dönem</th>
-          {showPaidOn && <th scope="col">Ödeme tarihi</th>}
+          {showPaidOn && <th scope="col">Ödeme</th>}
           <th scope="col" className="cell-amount">Tutar</th>
         </tr>
       </thead>
@@ -53,7 +92,7 @@ function DueRows({ caption, rows, showPaidOn }) {
           <tr key={`${row.memberId}:${row.period}`}>
             <td className="cell-name">{row.memberName} <span className="cell-no">#{row.memberId}</span></td>
             <td className="cell-period">{periodLabel(row.period)}</td>
-            {showPaidOn && <td className="cell-paid">{dateLabel(row.paidOn)}</td>}
+            {showPaidOn && <td className="cell-paid">{shortDate(row.paidOn)}</td>}
             <td className="cell-amount">{money(row.amount)}</td>
           </tr>
         ))}
@@ -93,10 +132,7 @@ export default function ReportsPage() {
   return (
     <>
       <PageHeading title="Raporlar" description="Tahsil edilen tutar, ödeme tarihine göre hesaplanır. Bekleyen aidat tahsilata girmez.">
-        <button className="button secondary" onClick={() => { report.reload(); setRevision((v) => v + 1); }}>
-          <Icon name="refresh" size={17} />
-          Yenile
-        </button>
+        <RefreshButton onClick={() => { report.reload(); setRevision((v) => v + 1); }} />
         <button className="button secondary" disabled={!report.data} onClick={() => window.print()}>
           <Icon name="print" size={17} />
           Yazdır veya PDF
@@ -125,6 +161,7 @@ export default function ReportsPage() {
               <TrendTable trend={data.trend} />
             </section>
             <Occupancy key={revision} monday={weekDays(date)[0]} />
+            <TrainerEarnings key={`earnings-${revision}`} period={date.slice(0, 7)} />
             <div className="dues-grid">
               <section className="panel">
                 <div className="panel-heading"><h2>{periodLabel(data.month.start.slice(0, 7))} tahsilatları</h2></div>

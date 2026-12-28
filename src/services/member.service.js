@@ -15,16 +15,24 @@ export function getMemberSummary(memberId, options) {
   return request(`/api/members/getMemberSummary/${memberId}`, options);
 }
 
-// Yeni üyenin adı, POST isteğinin gövdesine yazılır.
-export function createMember(name) {
-  return request('/api/members/createMember', { method: 'POST', body: { name: name.trim() } });
+// Boş bırakılan alan null gider. API yeni üyeye bugünün tarihini yazar, güncellemede alanı boşaltır.
+// Aylık aidat null giderse API kayıtlı tutarı korur.
+function toMemberBody({ name, phone, joinedOn, monthlyFee }) {
+  return {
+    name: name.trim(),
+    phone: phone?.trim() || null,
+    joinedOn: joinedOn || null,
+    monthlyFee: monthlyFee === undefined || monthlyFee === '' ? null : Number(monthlyFee),
+  };
 }
 
-export function updateMember(memberId, name) {
-  return request(`/api/members/updateMember/${memberId}`, {
-    method: 'PUT',
-    body: { name: name.trim() },
-  });
+// Yeni üyenin bilgileri, POST isteğinin gövdesine yazılır.
+export function createMember(values) {
+  return request('/api/members/createMember', { method: 'POST', body: toMemberBody(values) });
+}
+
+export function updateMember(memberId, values) {
+  return request(`/api/members/updateMember/${memberId}`, { method: 'PUT', body: toMemberBody(values) });
 }
 
 export function getMemberLessons(memberId, options) {

@@ -12,7 +12,7 @@ import {
   updateMemberMonthlyFee,
 } from '../services/member.service.js';
 import useResource from '../hooks/useResource.js';
-import { EmptyState, PageHeading, Resource, SuccessMessage } from '../components/Feedback.jsx';
+import { EmptyState, PageHeading, RefreshButton, Resource, SuccessMessage } from '../components/Feedback.jsx';
 import EditForm, { amountField } from '../components/EditForm.jsx';
 import LessonDot from '../components/LessonDot.jsx';
 import DueBadge from '../components/DueBadge.jsx';
@@ -198,16 +198,7 @@ export default function MemberRecordsPage({ kind, memberId }) {
             Üye profili
           </a>
         )}
-        <button
-          className="button secondary"
-          onClick={() => {
-            members.reload();
-            setRevision((v) => v + 1);
-          }}
-        >
-          <Icon name="refresh" size={17} />
-          Yenile
-        </button>
+        <RefreshButton onClick={() => { members.reload(); setRevision((v) => v + 1); }} />
       </PageHeading>
       <Resource resource={members} empty="İşlem yapmak için önce Üyeler ekranından üye ekleyin.">
         {(items) => {
